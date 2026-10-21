@@ -1,0 +1,47 @@
+package cl.costostock.app.util
+
+import java.text.NumberFormat
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.roundToInt
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+private val localeCl = Locale("es", "CL")
+
+fun Long.clp(): String = "$" + NumberFormat.getIntegerInstance(localeCl).format(this)
+fun Int.clp(): String = toLong().clp()
+
+fun Double.kgCo2(): String = String.format(localeCl, "%.2f kg CO₂", this)
+
+fun descuentoPorcentaje(original: Int, oferta: Int): Int =
+    if (original <= 0) 0 else ((1.0 - oferta.toDouble() / original) * 100).roundToInt()
+
+fun fechaHora(millis: Long): String = SimpleDateFormat("dd/MM/yyyy HH:mm", localeCl).format(Date(millis))
+
+/** "02:15:09" o "1d 03:00:00". */
+fun tiempoRestante(milis: Long): String {
+    val total = (milis / 1000).coerceAtLeast(0)
+    val d = total / 86_400
+    val h = (total % 86_400) / 3600
+    val m = (total % 3600) / 60
+    val s = total % 60
+    val hms = String.format(Locale.US, "%02d:%02d:%02d", h, m, s)
+    return if (d > 0) "${d}d $hms" else hms
+}
+
+fun distanciaTexto(km: Double): String =
+    if (km < 1) "${(km * 1000).roundToInt()} m" else String.format(localeCl, "%.1f km", km)
+
+/** Distancia en km entre dos coordenadas (fórmula de Haversine). */
+fun distanciaKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
+    val r = 6371.0
+    val dLat = Math.toRadians(lat2 - lat1)
+    val dLon = Math.toRadians(lon2 - lon1)
+    val a = sin(dLat / 2) * sin(dLat / 2) +
+        cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) * sin(dLon / 2) * sin(dLon / 2)
+    return r * 2 * atan2(sqrt(a), sqrt(1 - a))
+}
