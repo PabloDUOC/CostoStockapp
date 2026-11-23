@@ -2,9 +2,11 @@ package cl.costostock.app
 
 import android.app.Application
 import cl.costostock.app.data.AppDatabase
+import cl.costostock.app.data.IndicadoresRepositorio
 import cl.costostock.app.data.Repositorio
 import cl.costostock.app.data.Usuario
 import cl.costostock.app.data.remote.ApiFactory
+import cl.costostock.app.data.remote.IndicadoresFactory
 import cl.costostock.app.data.remote.TokenStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -26,6 +28,9 @@ class CostoStockApp : Application() {
         private set
     lateinit var session: SessionManager
         private set
+    /** Indicadores económicos de la API externa (independiente de los microservicios propios). */
+    lateinit var indicadores: IndicadoresRepositorio
+        private set
 
     override fun onCreate() {
         super.onCreate()
@@ -34,6 +39,7 @@ class CostoStockApp : Application() {
 
         val tokens = TokenStore()
         session = SessionManager(tokens)
+        indicadores = IndicadoresRepositorio(IndicadoresFactory.crear())
         repositorio = Repositorio(
             api = ApiFactory.crear(tokens),
             tokens = tokens,

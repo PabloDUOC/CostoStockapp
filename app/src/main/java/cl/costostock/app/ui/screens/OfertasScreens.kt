@@ -50,6 +50,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cl.costostock.app.data.Oferta
+import cl.costostock.app.data.remote.Indicadores
 import cl.costostock.app.ui.components.AparicionAnimada
 import cl.costostock.app.ui.components.AvisoRetiro
 import cl.costostock.app.ui.components.BannerMensaje
@@ -58,8 +59,10 @@ import cl.costostock.app.ui.components.Contador
 import cl.costostock.app.ui.components.Dato
 import cl.costostock.app.ui.components.EstadoVacio
 import cl.costostock.app.ui.components.EtiquetaDescuento
+import cl.costostock.app.ui.components.IndicadoresResumen
 import cl.costostock.app.ui.components.FotoOferta
 import cl.costostock.app.ui.components.Pantalla
+import cl.costostock.app.ui.components.PrecioEnDolares
 import cl.costostock.app.ui.components.PERMISOS_UBICACION
 import cl.costostock.app.ui.components.rememberSolicitudPermiso
 import cl.costostock.app.util.Co2
@@ -77,7 +80,8 @@ fun OfertasScreen(
     vm: OfertasViewModel,
     onAbrir: (Long) -> Unit,
     esInvitado: Boolean = false,
-    onIngresar: () -> Unit = {}
+    onIngresar: () -> Unit = {},
+    indicadores: Indicadores? = null
 ) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val favoritos by vm.favoritos.collectAsStateWithLifecycle()
@@ -109,6 +113,8 @@ fun OfertasScreen(
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Dato de la API externa (mindicador.cl): solo se muestra si la API respondió.
+                    IndicadoresResumen(indicadores)
                     OutlinedTextField(
                         value = f.busqueda, onValueChange = vm::buscar, singleLine = true,
                         label = { Text("Buscar por nombre") },
@@ -227,7 +233,8 @@ fun DetalleOfertaScreen(
     onVolver: () -> Unit,
     onComprar: (Long) -> Unit,
     esInvitado: Boolean = false,
-    onIngresar: () -> Unit = {}
+    onIngresar: () -> Unit = {},
+    indicadores: Indicadores? = null
 ) {
     val oferta by vm.oferta.collectAsStateWithLifecycle()
     val esFavorito by vm.esFavorito.collectAsStateWithLifecycle()
@@ -256,6 +263,7 @@ fun DetalleOfertaScreen(
                             EtiquetaDescuento(descuentoPorcentaje(o.precioOriginal, o.precioOferta))
                         }
                     }
+                    PrecioEnDolares(o.precioOferta, indicadores)
                     if (vigencia != null) Contador(vigencia, ahora)
                     Text(o.descripcion, style = MaterialTheme.typography.bodyLarge)
                     Dato("Categoría", o.categoria)

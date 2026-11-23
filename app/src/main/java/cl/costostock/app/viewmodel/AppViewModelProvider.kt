@@ -22,5 +22,6 @@ object AppViewModelProvider {
         initializer { PublicarViewModel(app().repositorio, app().session, createSavedStateHandle()) }
         initializer { PerfilViewModel(app().repositorio, app().session) }
         initializer { AdminViewModel(app().repositorio) }
+        initializer { IndicadoresViewModel(app().indicadores) }
     }
 }

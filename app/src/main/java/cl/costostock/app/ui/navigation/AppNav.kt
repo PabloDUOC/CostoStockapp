@@ -55,6 +55,7 @@ import cl.costostock.app.ui.screens.PublicarScreen
 import cl.costostock.app.ui.screens.RegistroScreen
 import cl.costostock.app.ui.screens.VoucherScreen
 import cl.costostock.app.viewmodel.AppViewModelProvider
+import cl.costostock.app.viewmodel.IndicadoresViewModel
 
 object Rutas {
     const val LOGIN = "login"
@@ -116,6 +117,10 @@ fun AppNav() {
         Rol.COMPRADOR -> tabsComprador
     }
     val mostrarBarra = tabs.any { it.ruta == rutaActual }
+
+    // Indicadores económicos de la API externa (mindicador.cl); se cargan una sola vez para toda la app.
+    val indicadoresVm: IndicadoresViewModel = viewModel(factory = AppViewModelProvider.Factory)
+    val indicadores by indicadoresVm.indicadores.collectAsStateWithLifecycle()
 
     // Producto que el visitante quería comprar: al iniciar sesión se le devuelve a esa compra.
     var compraPendiente by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -198,7 +203,8 @@ fun AppNav() {
                     viewModel(factory = AppViewModelProvider.Factory),
                     onAbrir = { nav.navigate(Rutas.detalle(it)) },
                     esInvitado = usuario == null,
-                    onIngresar = { nav.navigate(Rutas.LOGIN) }
+                    onIngresar = { nav.navigate(Rutas.LOGIN) },
+                    indicadores = indicadores
                 )
             }
             composable(Rutas.DETALLE, arguments = listOf(navArgument("id") { type = NavType.LongType })) {
@@ -207,6 +213,7 @@ fun AppNav() {
                     onVolver = { nav.navigateUp() },
                     esInvitado = usuario == null,
                     onIngresar = { nav.navigate(Rutas.LOGIN) },
+                    indicadores = indicadores,
                     onComprar = { id ->
                         if (usuario == null) {
                             // Para comprar hay que tener cuenta: se redirige al login.

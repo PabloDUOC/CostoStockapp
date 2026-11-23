@@ -19,6 +19,16 @@ Guía para levantar el backend en tu PC y en EC2: [`backend/README.md`](backend/
 - Proveedor: publica ofertas eligiendo **fecha de término y hora**, o productos a precio normal; foto con cámara y ubicación. Puede **editar** y **eliminar** sus productos.
 - Todos: **editar perfil** (nombre y contraseña).
 - Administrador: aprueba proveedores y publicaciones.
+- **API externa** (mindicador.cl): dólar, euro y UF del día en el catálogo, y el precio de cada producto en dólares en su detalle.
+
+## API externa (Retrofit)
+
+| Servicio | Endpoint | Uso en la app |
+| --- | --- | --- |
+| mindicador.cl (público, sin clave) | `GET https://mindicador.cl/api` | Indicadores económicos de Chile: valor del dólar, euro y UF. Se muestran en el catálogo y se usan para el precio en dólares del detalle. |
+
+Va en un cliente Retrofit propio (`data/remote/IndicadoresApi.kt`), separado del que habla con los microservicios, y con caché en memoria
+(`IndicadoresRepositorio`). Si la API no responde, la app funciona igual y simplemente no muestra ese dato.
 
 ## Ejecutar
 1. Backend: ver `backend/README.md` (local: `cd backend && cp .env.example .env && docker compose up -d --build`).

@@ -29,6 +29,8 @@ import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -64,7 +66,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.painterResource
 import cl.costostock.app.util.tiempoRestante
+import cl.costostock.app.util.usd
+import cl.costostock.app.util.clpADolares
+import cl.costostock.app.util.pesosConDecimales
 import cl.costostock.app.data.remote.ApiFactory
+import cl.costostock.app.data.remote.Indicadores
 import coil.compose.AsyncImage
 import kotlinx.coroutines.delay
 import java.io.File
@@ -309,4 +315,41 @@ fun AvisoRetiro(modifier: Modifier = Modifier) {
             )
         }
     }
+}
+
+
+/** Indicadores económicos de la API externa (dólar, UF, euro). Si no hay datos, no muestra nada. */
+@Composable
+fun IndicadoresResumen(indicadores: Indicadores?, modifier: Modifier = Modifier) {
+    val dolar = indicadores?.dolar?.valor
+    val uf = indicadores?.uf?.valor
+    val euro = indicadores?.euro?.valor
+    if (dolar == null && uf == null && euro == null) return
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+    ) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("Indicadores de hoy", style = MaterialTheme.typography.labelLarge)
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                dolar?.let { Text("Dólar ${pesosConDecimales(it)}", style = MaterialTheme.typography.bodySmall) }
+                euro?.let { Text("Euro ${pesosConDecimales(it)}", style = MaterialTheme.typography.bodySmall) }
+                uf?.let { Text("UF ${pesosConDecimales(it)}", style = MaterialTheme.typography.bodySmall) }
+            }
+            Text("Fuente: mindicador.cl", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** Precio aproximado en dólares usando el valor del día de la API externa. */
+@Composable
+fun PrecioEnDolares(precioPesos: Int, indicadores: Indicadores?, modifier: Modifier = Modifier) {
+    val dolar = indicadores?.dolar?.valor
+    val equivalente = clpADolares(precioPesos, dolar) ?: return
+    Text(
+        "≈ ${usd(equivalente)} (dólar observado ${pesosConDecimales(dolar ?: return)})",
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier
+    )
 }

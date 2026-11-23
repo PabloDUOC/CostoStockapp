@@ -49,3 +49,13 @@ fun distanciaKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double 
 /** Fecha elegida + hora en punto (0-23) en la zona horaria del teléfono, como milisegundos. */
 fun fechaHoraAMillis(fecha: java.time.LocalDate, hora: Int): Long =
     fecha.atTime(hora, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+
+/** Convierte un precio en pesos a dólares usando el valor del dólar (pesos por dólar). Devuelve null si no es válido. */
+fun clpADolares(pesos: Int, valorDolar: Double?): Double? =
+    if (valorDolar == null || valorDolar <= 0.0) null else pesos / valorDolar
+
+/** Formato de dólares con coma decimal: «US$ 49,32». */
+fun usd(valor: Double): String = String.format(java.util.Locale.forLanguageTag("es-CL"), "US$ %,.2f", valor)
+
+/** Formato de un valor en pesos con decimales, para el valor del dólar o la UF: «$ 912,50». */
+fun pesosConDecimales(valor: Double): String = String.format(java.util.Locale.forLanguageTag("es-CL"), "$ %,.2f", valor)
