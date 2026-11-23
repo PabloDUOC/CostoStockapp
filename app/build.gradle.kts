@@ -15,6 +15,13 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0"
+
+        // URL base del backend (gateway nginx en AWS EC2). Se define en gradle.properties, propiedad API_URL.
+        // Debe terminar en "/". En el emulador, 10.0.2.2 apunta al PC donde corre el backend local (puerto 80).
+        val apiUrl = (project.findProperty("API_URL") as String?) ?: "http://10.0.2.2/"
+        buildConfigField("String", "API_URL", "\"$apiUrl\"")
+        // Android 9+ bloquea HTTP sin cifrar; se permite solo mientras el servidor no tenga HTTPS.
+        manifestPlaceholders["permitirHttp"] = (project.findProperty("PERMITIR_HTTP") as String?) ?: "true"
     }
 
     buildTypes {
@@ -31,6 +38,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -50,10 +58,15 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("androidx.navigation:navigation-compose:2.8.3")
 
-    // Room (persistencia local)
+    // Room (persistencia local: solo los favoritos del comprador)
     implementation("androidx.room:room-runtime:2.6.1")
     implementation("androidx.room:room-ktx:2.6.1")
     ksp("androidx.room:room-compiler:2.6.1")
+
+    // Conexión con el servidor (API REST en AWS EC2)
+    implementation("com.squareup.retrofit2:retrofit:2.11.0")
+    implementation("com.squareup.retrofit2:converter-gson:2.11.0")
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
 
     // Recursos nativos: ubicación (GPS) y carga de imágenes
     implementation("com.google.android.gms:play-services-location:21.3.0")

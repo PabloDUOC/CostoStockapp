@@ -66,12 +66,17 @@ class AuthViewModel(
         if (!s.valido || s.cargando) return
         viewModelScope.launch {
             _login.update { it.copy(cargando = true, errorGeneral = null) }
-            val usuario = repo.iniciarSesion(s.correo.valor, s.password.valor)
-            if (usuario != null) {
-                session.iniciar(usuario)
-                _login.value = LoginUi()
-            } else {
-                _login.update { it.copy(cargando = false, errorGeneral = "Correo o contraseña incorrectos") }
+            try {
+                val usuario = repo.iniciarSesion(s.correo.valor, s.password.valor)
+                if (usuario != null) {
+                    session.iniciar(usuario)
+                    _login.value = LoginUi()
+                } else {
+                    _login.update { it.copy(cargando = false, errorGeneral = "Correo o contraseña incorrectos") }
+                }
+            } catch (e: Exception) {
+                // Sin internet, servidor apagado o error del servidor: se explica con el mensaje del repositorio.
+                _login.update { it.copy(cargando = false, errorGeneral = e.message ?: "No se pudo iniciar sesión") }
             }
         }
     }
@@ -95,7 +100,7 @@ class AuthViewModel(
             } catch (e: CorreoDuplicadoException) {
                 _registro.update { it.copy(cargando = false, errorCorreoDuplicado = true) }
             } catch (e: Exception) {
-                _registro.update { it.copy(cargando = false, errorGeneral = "No se pudo crear la cuenta") }
+                _registro.update { it.copy(cargando = false, errorGeneral = e.message ?: "No se pudo crear la cuenta") }
             }
         }
     }

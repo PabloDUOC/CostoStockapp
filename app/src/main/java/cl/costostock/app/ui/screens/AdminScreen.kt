@@ -1,5 +1,6 @@
 package cl.costostock.app.ui.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -23,6 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cl.costostock.app.ui.components.AparicionAnimada
+import cl.costostock.app.ui.components.BannerMensaje
 import cl.costostock.app.ui.components.FotoOferta
 import cl.costostock.app.ui.components.Pantalla
 import cl.costostock.app.util.clp
@@ -32,6 +34,7 @@ import cl.costostock.app.viewmodel.AdminViewModel
 fun ModeracionScreen(vm: AdminViewModel) {
     val proveedores by vm.proveedores.collectAsStateWithLifecycle()
     val ofertas by vm.ofertas.collectAsStateWithLifecycle()
+    val error by vm.error.collectAsStateWithLifecycle()
 
     Pantalla("Moderación") { padding ->
         LazyColumn(
@@ -39,6 +42,9 @@ fun ModeracionScreen(vm: AdminViewModel) {
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            error?.let { mensaje ->
+                item { BannerMensaje(mensaje, error = true, modifier = Modifier.clickable { vm.cerrarError() }) }
+            }
             item { Text("Proveedores pendientes (${proveedores.size})", style = MaterialTheme.typography.titleMedium) }
             if (proveedores.isEmpty()) item { Text("No hay proveedores por aprobar.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
             itemsIndexed(proveedores, key = { _, u -> "u${u.id}" }) { i, u ->

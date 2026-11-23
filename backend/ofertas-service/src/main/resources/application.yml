@@ -1,0 +1,24 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: ofertas-service
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/ofertas_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+    username: ${DB_USER:ofertas_user}
+    password: ${DB_PASSWORD:ofertas_pass}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+
+costostock:
+  jwt:
+    # Debe ser el MISMO valor que en usuarios-service
+    secret: ${JWT_SECRET:clave-solo-para-desarrollo-local-cambiar-en-produccion-123456}
+  internal-key: ${INTERNAL_KEY:clave-interna-solo-desarrollo}
+  usuarios-url: ${USUARIOS_URL:http://localhost:8081}
+  uploads-dir: ${UPLOADS_DIR:./uploads}
+  seed-demo: ${SEED_DEMO:true}
+  max-vigencia-dias: 7

@@ -4,6 +4,9 @@ import cl.costostock.app.util.Co2
 import cl.costostock.app.util.Validadores
 import cl.costostock.app.util.descuentoPorcentaje
 import cl.costostock.app.util.distanciaKm
+import cl.costostock.app.util.fechaHoraAMillis
+import java.time.LocalDate
+import java.time.ZoneId
 import java.time.YearMonth
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -51,4 +54,25 @@ class ReglasTest {
     @Test fun descuento() = assertEquals(58, descuentoPorcentaje(6000, 2500))
 
     @Test fun haversine() = assertTrue(distanciaKm(-33.45, -70.66, -33.45, -70.66) < 0.001)
+
+    @Test fun vigencia_fechaYHora() {
+        val ahora = 1_000_000_000_000L
+        val hora = 3_600_000L
+        val dia = 24 * hora
+        assertNotNull(Validadores.vigencia(null, ahora))              // falta elegir la fecha
+        assertNotNull(Validadores.vigencia(ahora - 1, ahora))         // ya pasó
+        assertNotNull(Validadores.vigencia(ahora, ahora))             // justo ahora no es futuro
+        assertNull(Validadores.vigencia(ahora + hora, ahora))         // dentro de 1 hora: válida
+        assertNull(Validadores.vigencia(ahora + 7 * dia, ahora))      // límite de 7 días
+        assertNotNull(Validadores.vigencia(ahora + 7 * dia + 1, ahora))
+    }
+
+    @Test fun fechaYHora_aMillis() {
+        val millis = fechaHoraAMillis(LocalDate.of(2030, 1, 15), 18)
+        val local = java.time.Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault())
+        assertEquals(2030, local.year)
+        assertEquals(15, local.dayOfMonth)
+        assertEquals(18, local.hour)
+        assertEquals(0, local.minute)
+    }
 }

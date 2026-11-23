@@ -2,15 +2,20 @@ package cl.costostock.app.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import cl.costostock.app.SessionManager
 import cl.costostock.app.data.Oferta
 import cl.costostock.app.data.Repositorio
 import cl.costostock.app.util.distanciaKm
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 data class OfertaItem(val oferta: Oferta, val distanciaKm: Double?)
 
@@ -30,8 +35,19 @@ data class OfertasUi(
     val filtros: Filtros = Filtros()
 )
 
-class OfertasViewModel(repo: Repositorio) : ViewModel() {
+class OfertasViewModel(private val repo: Repositorio, private val session: SessionManager) : ViewModel() {
     private val filtros = MutableStateFlow(Filtros())
+
+    /** Ids de los productos que el comprador en sesión guardó como favoritos (base local). */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val favoritos: StateFlow<Set<Long>> = session.usuario
+        .flatMapLatest { u -> if (u == null) flowOf(emptySet<Long>()) else repo.favoritosIds(u.id) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
+
+    fun alternarFavorito(oferta: Oferta) {
+        val usuario = session.usuario.value ?: return
+        viewModelScope.launch { repo.alternarFavorito(usuario.id, oferta) }
+    }
 
     val ui: StateFlow<OfertasUi> = combine(repo.ofertasConStock(), relojCadaSegundo(), filtros) { lista, ahora, f ->
         val q = f.busqueda.trim()

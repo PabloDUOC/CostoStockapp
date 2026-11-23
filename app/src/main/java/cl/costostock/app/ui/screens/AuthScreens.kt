@@ -34,7 +34,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cl.costostock.app.R
 import cl.costostock.app.data.Rol
-import cl.costostock.app.data.SemillaDatos
 import cl.costostock.app.ui.components.BannerMensaje
 import cl.costostock.app.ui.components.BotonAnimado
 import cl.costostock.app.ui.components.CampoValidado
@@ -75,7 +74,7 @@ fun LoginScreen(
                 TextButton(onClick = onRegistro) { Text("¿No tienes cuenta? Regístrate") }
                 TextButton(onClick = onExplorar) { Text("Seguir explorando sin cuenta") }
                 Text(
-                    "Demo (clave ${SemillaDatos.PASSWORD_DEMO}): ${SemillaDatos.CORREO_COMPRADOR} · ${SemillaDatos.CORREO_PROVEEDOR} · ${SemillaDatos.CORREO_ADMIN}",
+                    "Demo (clave demo123): comprador@demo.cl · proveedor@demo.cl · admin@demo.cl",
                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )

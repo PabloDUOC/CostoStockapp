@@ -45,3 +45,7 @@ fun distanciaKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double 
         cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) * sin(dLon / 2) * sin(dLon / 2)
     return r * 2 * atan2(sqrt(a), sqrt(1 - a))
 }
+
+/** Fecha elegida + hora en punto (0-23) en la zona horaria del teléfono, como milisegundos. */
+fun fechaHoraAMillis(fecha: java.time.LocalDate, hora: Int): Long =
+    fecha.atTime(hora, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.AddCircle
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LocalOffer
 import androidx.compose.material.icons.filled.Storefront
@@ -44,6 +45,7 @@ import cl.costostock.app.data.Rol
 import cl.costostock.app.ui.screens.CompraScreen
 import cl.costostock.app.ui.screens.ModeracionScreen
 import cl.costostock.app.ui.screens.DetalleOfertaScreen
+import cl.costostock.app.ui.screens.FavoritosScreen
 import cl.costostock.app.ui.screens.HistorialScreen
 import cl.costostock.app.ui.screens.LoginScreen
 import cl.costostock.app.ui.screens.MisOfertasScreen
@@ -59,15 +61,18 @@ object Rutas {
     const val REGISTRO = "registro"
     const val OFERTAS = "ofertas"
     const val HISTORIAL = "historial"
+    const val FAVORITOS = "favoritos"
     const val PERFIL = "perfil"
     const val MIS_OFERTAS = "mis_ofertas"
     const val PUBLICAR = "publicar"
+    const val EDITAR = "editar/{id}"
     const val MODERACION = "moderacion"
     const val DETALLE = "detalle/{id}"
     const val COMPRA = "compra/{id}"
     const val VOUCHER = "voucher/{id}"
     fun detalle(id: Long) = "detalle/$id"
     fun compra(id: Long) = "compra/$id"
+    fun editar(id: Long) = "editar/$id"
     fun voucher(id: Long) = "voucher/$id"
 }
 
@@ -81,6 +86,7 @@ private val tabsInvitado = listOf(
 
 private val tabsComprador = listOf(
     Tab(Rutas.OFERTAS, "Productos", Icons.Default.LocalOffer),
+    Tab(Rutas.FAVORITOS, "Favoritos", Icons.Default.Favorite),
     Tab(Rutas.HISTORIAL, "Historial", Icons.Default.History),
     Tab(Rutas.PERFIL, "Perfil", Icons.Default.AccountCircle)
 )
@@ -188,13 +194,19 @@ fun AppNav() {
                 RegistroScreen(vm, onVolver = { nav.navigateUp() })
             }
             composable(Rutas.OFERTAS) {
-                OfertasScreen(viewModel(factory = AppViewModelProvider.Factory), onAbrir = { nav.navigate(Rutas.detalle(it)) })
+                OfertasScreen(
+                    viewModel(factory = AppViewModelProvider.Factory),
+                    onAbrir = { nav.navigate(Rutas.detalle(it)) },
+                    esInvitado = usuario == null,
+                    onIngresar = { nav.navigate(Rutas.LOGIN) }
+                )
             }
             composable(Rutas.DETALLE, arguments = listOf(navArgument("id") { type = NavType.LongType })) {
                 DetalleOfertaScreen(
                     viewModel(factory = AppViewModelProvider.Factory),
                     onVolver = { nav.navigateUp() },
                     esInvitado = usuario == null,
+                    onIngresar = { nav.navigate(Rutas.LOGIN) },
                     onComprar = { id ->
                         if (usuario == null) {
                             // Para comprar hay que tener cuenta: se redirige al login.
@@ -229,16 +241,34 @@ fun AppNav() {
                     if (!nav.popBackStack()) irATab(nav, Rutas.OFERTAS)
                 })
             }
+            composable(Rutas.FAVORITOS) {
+                FavoritosScreen(
+                    viewModel(factory = AppViewModelProvider.Factory),
+                    onAbrir = { nav.navigate(Rutas.detalle(it)) }
+                )
+            }
             composable(Rutas.HISTORIAL) {
                 HistorialScreen(viewModel(factory = AppViewModelProvider.Factory), onAbrirVoucher = { nav.navigate(Rutas.voucher(it)) })
             }
-            composable(Rutas.MIS_OFERTAS) { MisOfertasScreen(viewModel(factory = AppViewModelProvider.Factory)) }
+            composable(Rutas.MIS_OFERTAS) {
+                MisOfertasScreen(
+                    viewModel(factory = AppViewModelProvider.Factory),
+                    onEditar = { nav.navigate(Rutas.editar(it)) }
+                )
+            }
+            composable(Rutas.EDITAR, arguments = listOf(navArgument("id") { type = NavType.LongType })) {
+                PublicarScreen(
+                    viewModel(factory = AppViewModelProvider.Factory),
+                    onPublicada = { nav.popBackStack() },
+                    onVolver = { nav.navigateUp() }
+                )
+            }
             composable(Rutas.MODERACION) { ModeracionScreen(viewModel(factory = AppViewModelProvider.Factory)) }
             composable(Rutas.PUBLICAR) {
                 PublicarScreen(viewModel(factory = AppViewModelProvider.Factory), onPublicada = { irATab(nav, Rutas.MIS_OFERTAS) })
             }
             composable(Rutas.PERFIL) {
-                PerfilScreen(usuario, onCerrarSesion = { app.session.cerrar() })
+                PerfilScreen(viewModel(factory = AppViewModelProvider.Factory), onCerrarSesion = { app.session.cerrar() })
             }
         }
     }

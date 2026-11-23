@@ -2,6 +2,7 @@ package cl.costostock.app.ui.screens
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -25,6 +26,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Eco
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.NearMe
 import androidx.compose.material.icons.filled.Search
@@ -70,8 +73,14 @@ import cl.costostock.app.viewmodel.OfertaItem
 import cl.costostock.app.viewmodel.OfertasViewModel
 
 @Composable
-fun OfertasScreen(vm: OfertasViewModel, onAbrir: (Long) -> Unit) {
+fun OfertasScreen(
+    vm: OfertasViewModel,
+    onAbrir: (Long) -> Unit,
+    esInvitado: Boolean = false,
+    onIngresar: () -> Unit = {}
+) {
     val ui by vm.ui.collectAsStateWithLifecycle()
+    val favoritos by vm.favoritos.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val f = ui.filtros
 
@@ -145,7 +154,14 @@ fun OfertasScreen(vm: OfertasViewModel, onAbrir: (Long) -> Unit) {
                 }
             } else {
                 itemsIndexed(ui.items, key = { _, it -> it.oferta.id }) { i, item ->
-                    AparicionAnimada(i) { OfertaCard(item, ui.ahora, onAbrir) }
+                    AparicionAnimada(i) {
+                        OfertaCard(
+                            item, ui.ahora, onAbrir,
+                            esFavorito = item.oferta.id in favoritos,
+                            // Los favoritos son del comprador: un visitante pasa primero por el login.
+                            onFavorito = { if (esInvitado) onIngresar() else vm.alternarFavorito(item.oferta) }
+                        )
+                    }
                 }
             }
         }
@@ -153,13 +169,20 @@ fun OfertasScreen(vm: OfertasViewModel, onAbrir: (Long) -> Unit) {
 }
 
 @Composable
-fun OfertaCard(item: OfertaItem, ahora: Long, onAbrir: (Long) -> Unit) {
+fun OfertaCard(
+    item: OfertaItem,
+    ahora: Long,
+    onAbrir: (Long) -> Unit,
+    esFavorito: Boolean = false,
+    onFavorito: () -> Unit = {}
+) {
     val o = item.oferta
     Card(onClick = { onAbrir(o.id) }, modifier = Modifier.fillMaxWidth()) {
+      Box {
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             FotoOferta(o.fotoPath, Modifier.size(96.dp).clipMedium())
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(o.titulo, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(o.titulo, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(end = 32.dp))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(o.precioOferta.clp(), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                     if (o.enOferta) {
@@ -181,6 +204,20 @@ fun OfertaCard(item: OfertaItem, ahora: Long, onAbrir: (Long) -> Unit) {
                 }
             }
         }
+        BotonFavorito(esFavorito, onFavorito, Modifier.align(Alignment.TopEnd))
+      }
+    }
+}
+
+/** Corazón para guardar o quitar un producto de los favoritos del comprador. */
+@Composable
+fun BotonFavorito(esFavorito: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    IconButton(onClick = onClick, modifier = modifier) {
+        Icon(
+            if (esFavorito) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+            contentDescription = if (esFavorito) "Quitar de favoritos" else "Agregar a favoritos",
+            tint = if (esFavorito) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
@@ -189,9 +226,11 @@ fun DetalleOfertaScreen(
     vm: DetalleViewModel,
     onVolver: () -> Unit,
     onComprar: (Long) -> Unit,
-    esInvitado: Boolean = false
+    esInvitado: Boolean = false,
+    onIngresar: () -> Unit = {}
 ) {
     val oferta by vm.oferta.collectAsStateWithLifecycle()
+    val esFavorito by vm.esFavorito.collectAsStateWithLifecycle()
     val ahora by vm.ahora.collectAsStateWithLifecycle()
     Pantalla("Detalle del producto", onBack = onVolver) { padding ->
         val o: Oferta? = oferta
@@ -206,7 +245,10 @@ fun DetalleOfertaScreen(
             ) {
                 FotoOferta(o.fotoPath, Modifier.fillMaxWidth().height(220.dp))
                 Column(Modifier.widthIn(max = 600.dp).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(o.titulo, style = MaterialTheme.typography.headlineSmall)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(o.titulo, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                        BotonFavorito(esFavorito, onClick = { if (esInvitado) onIngresar() else vm.alternarFavorito() })
+                    }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(o.precioOferta.clp(), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
                         if (o.enOferta) {

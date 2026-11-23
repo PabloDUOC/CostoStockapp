@@ -81,14 +81,15 @@ object Validadores {
         return if (n <= 0) "El peso debe ser mayor que 0" else null
     }
 
-    fun vigenciaMinutos(v: String): String? {
-        if (v.isBlank()) return "Ingresa la vigencia en minutos"
-        val n = v.toIntOrNull() ?: return "Debe ser un número entero"
-        return when {
-            n < 1 -> "Mínimo 1 minuto"
-            n > 10_080 -> "Máximo 7 días (10080 min)"
-            else -> null
-        }
+    /** Vigencia máxima permitida desde el momento de publicar. */
+    const val MAX_VIGENCIA_DIAS = 7
+
+    /** La oferta termina en una fecha y hora futuras (máximo [MAX_VIGENCIA_DIAS] días desde ahora). */
+    fun vigencia(finMillis: Long?, ahora: Long = System.currentTimeMillis()): String? {
+        if (finMillis == null) return "Elige la fecha de término"
+        if (finMillis <= ahora) return "La fecha y hora deben ser futuras"
+        if (finMillis > ahora + MAX_VIGENCIA_DIAS * 86_400_000L) return "Máximo $MAX_VIGENCIA_DIAS días desde hoy"
+        return null
     }
 
     fun tarjeta(v: String): String? {

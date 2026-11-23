@@ -64,6 +64,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.painterResource
 import cl.costostock.app.util.tiempoRestante
+import cl.costostock.app.data.remote.ApiFactory
 import coil.compose.AsyncImage
 import kotlinx.coroutines.delay
 import java.io.File
@@ -225,12 +226,21 @@ fun FotoOferta(fotoPath: String?, modifier: Modifier = Modifier) {
             context.resources.getIdentifier(it, "drawable", context.packageName)
         } ?: 0
     }
+    // Foto subida al servidor ("/uploads/x.jpg"): se descarga con Coil desde la URL del servidor.
+    val urlServidor = remember(fotoPath) {
+        fotoPath?.takeIf { it.startsWith("/uploads/") }?.let { ApiFactory.urlAbsoluta(it) }
+    }
+    // Foto local (recién tomada con la cámara, antes de publicarla).
     val archivo = remember(fotoPath) {
-        fotoPath?.takeIf { !it.startsWith("builtin:") }?.let(::File)
+        fotoPath?.takeIf { !it.startsWith("builtin:") && !it.startsWith("/uploads/") }?.let(::File)
     }
     when {
         recurso != 0 -> Image(
             painter = painterResource(recurso), contentDescription = "Foto del producto",
+            contentScale = ContentScale.Crop, modifier = modifier
+        )
+        urlServidor != null -> AsyncImage(
+            model = urlServidor, contentDescription = "Foto del producto",
             contentScale = ContentScale.Crop, modifier = modifier
         )
         archivo?.exists() == true -> AsyncImage(

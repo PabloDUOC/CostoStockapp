@@ -20,6 +20,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AttachMoney
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Inventory
@@ -27,10 +30,14 @@ import androidx.compose.material.icons.filled.LocalOffer
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Scale
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Title
 import androidx.compose.material3.Card
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -39,9 +46,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -57,6 +67,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cl.costostock.app.data.Estado
+import cl.costostock.app.data.Oferta
 import cl.costostock.app.ui.components.AparicionAnimada
 import cl.costostock.app.ui.components.AvisoRetiro
 import cl.costostock.app.ui.components.BannerMensaje
@@ -75,15 +86,36 @@ import cl.costostock.app.util.clp
 import cl.costostock.app.util.kgCo2
 import cl.costostock.app.viewmodel.MisOfertasViewModel
 import cl.costostock.app.viewmodel.PublicarViewModel
+import cl.costostock.app.util.Validadores
 import java.io.File
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 
 @Composable
-fun MisOfertasScreen(vm: MisOfertasViewModel) {
+fun MisOfertasScreen(vm: MisOfertasViewModel, onEditar: (Long) -> Unit = {}) {
     val ofertas by vm.ofertas.collectAsStateWithLifecycle()
+    val mensaje by vm.mensaje.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    var porEliminar by remember { mutableStateOf<Oferta?>(null) }
+
+    LaunchedEffect(mensaje) {
+        mensaje?.let { snackbar.showSnackbar(it); vm.cerrarMensaje() }
+    }
+    porEliminar?.let { o ->
+        AlertDialog(
+            onDismissRequest = { porEliminar = null },
+            title = { Text("¿Eliminar producto?") },
+            text = { Text("«${o.titulo}» dejará de mostrarse a los compradores. Tu historial de ventas se conserva.") },
+            confirmButton = { TextButton(onClick = { vm.eliminar(o.id); porEliminar = null }) { Text("Eliminar") } },
+            dismissButton = { TextButton(onClick = { porEliminar = null }) { Text("Cancelar") } }
+        )
+    }
     val m by vm.metricas.collectAsStateWithLifecycle()
     val ahora by vm.ahora.collectAsStateWithLifecycle()
     val estadoProveedor by vm.estadoProveedor.collectAsStateWithLifecycle()
-    Pantalla("Mis productos") { padding ->
+    Pantalla("Mis productos", snackbar = snackbar) { padding ->
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(16.dp),
@@ -124,6 +156,16 @@ fun MisOfertasScreen(vm: MisOfertasViewModel) {
                                     vig > ahora -> Contador(vig, ahora)
                                     else -> Text("Vencida", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelLarge)
                                 }
+                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    TextButton(onClick = { onEditar(o.id) }) {
+                                        Icon(Icons.Default.Edit, null, Modifier.size(18.dp))
+                                        Text("  Editar")
+                                    }
+                                    TextButton(onClick = { porEliminar = o }) {
+                                        Icon(Icons.Default.Delete, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.error)
+                                        Text("  Eliminar", color = MaterialTheme.colorScheme.error)
+                                    }
+                                }
                             }
                         }
                     }
@@ -145,7 +187,7 @@ private fun Metrica(titulo: String, valor: String, modifier: Modifier) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PublicarScreen(vm: PublicarViewModel, onPublicada: () -> Unit) {
+fun PublicarScreen(vm: PublicarViewModel, onPublicada: () -> Unit, onVolver: (() -> Unit)? = null) {
     val s by vm.ui.collectAsStateWithLifecycle()
     val aprobado by vm.aprobado.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -194,13 +236,15 @@ fun PublicarScreen(vm: PublicarViewModel, onPublicada: () -> Unit) {
         onDenegado = { vm.ubicacionNoDisponible("Sin permiso de ubicación: ingresa la dirección de retiro a mano.") }
     )
 
-    Pantalla("Publicar producto", snackbar = snackbar) { padding ->
+    Pantalla(if (vm.esEdicion) "Editar producto" else "Publicar producto", onBack = onVolver, snackbar = snackbar) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Column(Modifier.widthIn(max = 560.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (!aprobado) BannerMensaje("Tu cuenta aún no está aprobada: no puedes publicar hasta que un administrador la apruebe.")
+                if (vm.esEdicion) BannerMensaje("Al guardar los cambios, el producto vuelve a revisión del administrador.", error = false)
+                if (s.cargando) Text("Cargando producto…", style = MaterialTheme.typography.bodyMedium)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Switch(checked = s.enOferta, onCheckedChange = vm::enOferta)
                     Column {
@@ -242,7 +286,10 @@ fun PublicarScreen(vm: PublicarViewModel, onPublicada: () -> Unit) {
                     CampoValidado(s.peso.valor, vm::peso, "Peso por unidad", Icons.Default.Scale, s.errPeso, Modifier.weight(1f), KeyboardType.Decimal, sufijo = "kg")
                 }
                 if (s.enOferta) {
-                    CampoValidado(s.vigenciaMin.valor, vm::vigencia, "Vigencia", Icons.Default.Timer, s.errVigencia, teclado = KeyboardType.Number, sufijo = "min")
+                    SelectorVigencia(
+                        fecha = s.fechaVigencia, hora = s.horaVigencia, error = s.errVigencia,
+                        onFecha = vm::fechaVigencia, onHora = vm::horaVigencia
+                    )
                 }
                 CampoValidado(s.direccion.valor, vm::direccion, "Dirección de retiro (el comprador retira aquí)", Icons.Default.Home, s.errDireccion)
 
@@ -266,8 +313,92 @@ fun PublicarScreen(vm: PublicarViewModel, onPublicada: () -> Unit) {
                 }
 
                 AvisoRetiro(Modifier.padding(top = 8.dp))
-                BotonAnimado("Enviar a revisión", vm::publicar, habilitado = s.valido && aprobado, cargando = s.publicando, modifier = Modifier.padding(top = 8.dp))
+                BotonAnimado(if (vm.esEdicion) "Guardar cambios" else "Enviar a revisión", vm::publicar, habilitado = s.valido && aprobado && !s.cargando, cargando = s.publicando, modifier = Modifier.padding(top = 8.dp))
             }
+        }
+    }
+}
+
+
+private val formatoFecha: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
+
+/** Elige hasta cuándo está vigente la oferta: fecha en un calendario y hora en punto (0-23). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SelectorVigencia(
+    fecha: LocalDate?,
+    hora: Int,
+    error: String?,
+    onFecha: (LocalDate) -> Unit,
+    onHora: (Int) -> Unit
+) {
+    var verCalendario by remember { mutableStateOf(false) }
+    var horasAbiertas by remember { mutableStateOf(false) }
+    val textoHora = String.format(java.util.Locale.US, "%02d:00", hora)
+
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text("Vigencia: hasta cuándo estará disponible la oferta", style = MaterialTheme.typography.labelLarge)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedButton(onClick = { verCalendario = true }, modifier = Modifier.weight(1f).height(56.dp)) {
+                Icon(Icons.Default.CalendarMonth, null)
+                Text("  " + (fecha?.format(formatoFecha) ?: "Elegir fecha"))
+            }
+            ExposedDropdownMenuBox(
+                expanded = horasAbiertas, onExpandedChange = { horasAbiertas = it },
+                modifier = Modifier.weight(1f)
+            ) {
+                OutlinedTextField(
+                    value = textoHora, onValueChange = {}, readOnly = true, singleLine = true,
+                    label = { Text("Hora") },
+                    leadingIcon = { Icon(Icons.Default.Schedule, null) },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(horasAbiertas) },
+                    modifier = Modifier.menuAnchor().fillMaxWidth()
+                )
+                ExposedDropdownMenu(expanded = horasAbiertas, onDismissRequest = { horasAbiertas = false }) {
+                    (0..23).forEach { h ->
+                        DropdownMenuItem(
+                            text = { Text(String.format(java.util.Locale.US, "%02d:00", h)) },
+                            onClick = { onHora(h); horasAbiertas = false }
+                        )
+                    }
+                }
+            }
+        }
+        if (error != null) {
+            Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        } else if (fecha != null) {
+            Text(
+                "La oferta termina el ${fecha.format(formatoFecha)} a las $textoHora",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary
+            )
+        }
+    }
+
+    if (verCalendario) {
+        val hoy = LocalDate.now()
+        val estado = rememberDatePickerState(
+            initialSelectedDateMillis = fecha?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli(),
+            selectableDates = object : SelectableDates {
+                // Solo desde hoy hasta el máximo de días permitido.
+                override fun isSelectableDate(utcTimeMillis: Long): Boolean {
+                    val dia = Instant.ofEpochMilli(utcTimeMillis).atZone(ZoneOffset.UTC).toLocalDate()
+                    return !dia.isBefore(hoy) && !dia.isAfter(hoy.plusDays(Validadores.MAX_VIGENCIA_DIAS.toLong()))
+                }
+            }
+        )
+        DatePickerDialog(
+            onDismissRequest = { verCalendario = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    estado.selectedDateMillis?.let {
+                        onFecha(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate())
+                    }
+                    verCalendario = false
+                }) { Text("Aceptar") }
+            },
+            dismissButton = { TextButton(onClick = { verCalendario = false }) { Text("Cancelar") } }
+        ) {
+            DatePicker(state = estado)
         }
     }
 }

@@ -12,13 +12,15 @@ private fun CreationExtras.app(): CostoStockApp = this[APPLICATION_KEY] as Costo
 object AppViewModelProvider {
     val Factory = viewModelFactory {
         initializer { AuthViewModel(app().repositorio, app().session) }
-        initializer { OfertasViewModel(app().repositorio) }
-        initializer { DetalleViewModel(app().repositorio, createSavedStateHandle()) }
+        initializer { OfertasViewModel(app().repositorio, app().session) }
+        initializer { DetalleViewModel(app().repositorio, app().session, createSavedStateHandle()) }
+        initializer { FavoritosViewModel(app().repositorio, app().session) }
         initializer { CompraViewModel(app().repositorio, app().session, createSavedStateHandle()) }
         initializer { VoucherViewModel(app().repositorio, createSavedStateHandle()) }
         initializer { HistorialViewModel(app().repositorio, app().session) }
         initializer { MisOfertasViewModel(app().repositorio, app().session) }
-        initializer { PublicarViewModel(app().repositorio, app().session) }
+        initializer { PublicarViewModel(app().repositorio, app().session, createSavedStateHandle()) }
+        initializer { PerfilViewModel(app().repositorio, app().session) }
         initializer { AdminViewModel(app().repositorio) }
     }
 }

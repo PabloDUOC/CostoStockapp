@@ -1,0 +1,80 @@
+# Costo Stock - backend: 2 microservicios Spring Boot + MySQL + nginx (gateway)
+#   docker compose up -d --build
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      USUARIOS_DB_PASSWORD: ${USUARIOS_DB_PASSWORD}
+      OFERTAS_DB_PASSWORD: ${OFERTAS_DB_PASSWORD}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --innodb-buffer-pool-size=128M
+      - --performance-schema=OFF
+      - --max-connections=60
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./mysql/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+    ports:
+      - "127.0.0.1:3306:3306"   # solo accesible desde la propia instancia
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 40s
+
+  usuarios-service:
+    build: ./usuarios-service
+    restart: unless-stopped
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/usuarios_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USER: usuarios_user
+      DB_PASSWORD: ${USUARIOS_DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      INTERNAL_KEY: ${INTERNAL_KEY}
+      SEED_DEMO: ${SEED_DEMO:-true}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      JAVA_TOOL_OPTIONS: -Xmx256m
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  ofertas-service:
+    build: ./ofertas-service
+    restart: unless-stopped
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/ofertas_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USER: ofertas_user
+      DB_PASSWORD: ${OFERTAS_DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      INTERNAL_KEY: ${INTERNAL_KEY}
+      USUARIOS_URL: http://usuarios-service:8081
+      UPLOADS_DIR: /data/uploads
+      SEED_DEMO: ${SEED_DEMO:-true}
+      JAVA_TOOL_OPTIONS: -Xmx256m
+    volumes:
+      - ofertas-uploads:/data/uploads
+    depends_on:
+      mysql:
+        condition: service_healthy
+      usuarios-service:
+        condition: service_started
+
+  gateway:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - usuarios-service
+      - ofertas-service
+
+volumes:
+  mysql-data:
+  ofertas-uploads:
