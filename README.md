@@ -50,9 +50,9 @@ Construir una app móvil donde los proveedores **publiquen excedentes con descue
 
 | Perfil | Qué necesita |
 | --- | --- |
-| 🛒 **Comprador** | Explorar ofertas (incluso sin cuenta), ver cuáles están cerca, comprar, retirar con un voucher y ver su impacto. |
-| 🏪 **Proveedor** | Publicar productos en liquidación, controlar su stock y ver sus ventas. |
-| 🛡️ **Administrador** | Mantener la calidad de la plataforma aprobando proveedores y publicaciones. |
+|  **Comprador** | Explorar ofertas (incluso sin cuenta), ver cuáles están cerca, comprar, retirar con un voucher y ver su impacto. |
+|  **Proveedor** | Publicar productos en liquidación, controlar su stock y ver sus ventas. |
+|  **Administrador** | Mantener la calidad de la plataforma aprobando proveedores y publicaciones. |
 
 ---
 
